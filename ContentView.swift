@@ -2,14 +2,31 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 // MARK: - Config (edit here)
+struct KeyRule {
+    let plan: String
+    let expires: Date? // nil = គ្មានកំណត់កាលបរិច្ឆេទ (Lifetime)
+}
+
 enum Cfg {
     static let base = "https://indexmakitinh.onrender.com"
-    /// Easy-to-edit licence keys: key -> plan name
-    static let validKeys: [String: String] = [
-        "CADENZZA-VIP-2026": "VIP",
-        "CADENZZA-PRO-888": "PRO",
-        "ANGKOR-SKIN-IOS": "IOS"
+
+    private static let isoFormatter: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+
+    private static func exp(_ isoString: String) -> Date? {
+        isoFormatter.date(from: isoString)
+    }
+
+    /// Licence keys: key -> plan & expiration time
+    static let keyRules: [String: KeyRule] = [
+        "CADENZZA-VIP-2026": KeyRule(plan: "VIP", expires: exp("2026-12-31T23:59:59Z")),
+        "CADENZZA-PRO-888":  KeyRule(plan: "PRO", expires: exp("2026-06-30T23:59:59Z")),
+        "ANGKOR-SKIN-IOS":   KeyRule(plan: "IOS", expires: nil)
     ]
+
     static let gold = Color(red: 0.961, green: 0.769, blue: 0.318)   // #F5C451
     static let amber = Color(red: 1.0, green: 0.549, blue: 0.259)    // #FF8C42
     static let card = Color(red: 0.063, green: 0.082, blue: 0.141)   // #101524
@@ -105,7 +122,7 @@ struct GoldButton: ButtonStyle {
 struct ContentView: View {
     @AppStorage("licenceKey") private var savedKey = ""
     @State private var keyInput = ""
-    @State private var keyError = false
+    @State private var keyErrorMessage = ""
 
     @State private var pickedURL: URL?
     @State private var pickedName = ""
@@ -120,12 +137,31 @@ struct ContentView: View {
 
     private let blocks = ["4x4", "6x6", "8x8", "12x12"]
 
+    private var activeRule: KeyRule? {
+        let normalized = savedKey.trimmingCharacters(in: .whitespaces).uppercased()
+        guard let rule = Cfg.keyRules[normalized] else { return nil }
+        if let expDate = rule.expires, Date() > expDate {
+            return nil
+        }
+        return rule
+    }
+
     private var unlocked: Bool {
-        Cfg.validKeys[savedKey.trimmingCharacters(in: .whitespaces).uppercased()] != nil
+        activeRule != nil
     }
+
     private var plan: String {
-        Cfg.validKeys[savedKey.trimmingCharacters(in: .whitespaces).uppercased()] ?? ""
+        activeRule?.plan ?? ""
     }
+
+    private var expiryText: String {
+        guard let expDate = activeRule?.expires else { return "គ្មានកំណត់ · Lifetime" }
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: expDate)
+    }
+
     private var sizeMB: Double { Double(pickedBytes) / 1_048_576.0 }
 
     var body: some View {
@@ -149,7 +185,18 @@ struct ContentView: View {
 
     // MARK: Sections
     private var header: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 6) {
+            Image("AngkorLogo")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 84, height: 84)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 20))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20)
+                        .stroke(Cfg.gold.opacity(0.85), lineWidth: 1.5)
+                )
+                .shadow(color: Cfg.amber.opacity(0.35), radius: 10)
             Text("ប្រាសាទអង្គរវត្ត")
                 .font(.title3).foregroundColor(Cfg.gold)
             Text("Angkor Skin Studio")
@@ -171,14 +218,22 @@ struct ContentView: View {
                 .padding(12).background(Color.white.opacity(0.08))
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .foregroundColor(.white)
-            if keyError {
-                Text("Key មិនត្រឹមត្រូវ · Invalid key")
+            if !keyErrorMessage.isEmpty {
+                Text(keyErrorMessage)
                     .font(.footnote).foregroundColor(.red)
             }
             Button("បើក · Unlock") {
                 let k = keyInput.trimmingCharacters(in: .whitespaces).uppercased()
-                if Cfg.validKeys[k] != nil { savedKey = k; keyError = false }
-                else { keyError = true }
+                guard let rule = Cfg.keyRules[k] else {
+                    keyErrorMessage = "Key មិនត្រឹមត្រូវ · Invalid key"
+                    return
+                }
+                if let expDate = rule.expires, Date() > expDate {
+                    keyErrorMessage = "Key ផុតកំណត់ហើយ · Key expired"
+                    return
+                }
+                savedKey = k
+                keyErrorMessage = ""
             }.buttonStyle(GoldButton())
         }
     }
@@ -187,7 +242,11 @@ struct ContentView: View {
         VStack(spacing: 14) {
             GlassCard {
                 HStack {
-                    Text("✅ \(plan)").foregroundColor(Cfg.gold).font(.headline)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("✅ \(plan)").foregroundColor(Cfg.gold).font(.headline)
+                        Text("ផុតកំណត់ · Expires: \(expiryText)")
+                            .font(.caption).foregroundColor(.white.opacity(0.75))
+                    }
                     Spacer()
                     Button("ប្ដូរ Key") { savedKey = ""; keyInput = "" }
                         .font(.footnote).foregroundColor(Cfg.amber)
