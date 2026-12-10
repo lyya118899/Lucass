@@ -1,0 +1,9 @@
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.20
+UnityPy>=1.10.0
+Pillow>=10.0.0
+lz4>=4.0.0
+etcpak
+astc-encoder-py
+texture2ddecoder
