@@ -8,7 +8,9 @@ targets:
     type: application
     platform: iOS
     sources:
-      - AngkorSkinStudio
+      - path: .
+        includes:
+          - "*.swift"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.cadenzza.angkorskinstudio
@@ -16,12 +18,7 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
-    info:
-      path: AngkorSkinStudio/Info.plist
-      properties:
-        CFBundleDisplayName: Angkor Skin Studio
-        UILaunchScreen: {}
-        UIFileSharingEnabled: true
-        LSSupportsOpeningDocumentsInPlace: true
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Angkor Skin Studio
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
