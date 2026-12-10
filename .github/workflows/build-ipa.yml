@@ -13,12 +13,13 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
       - name: Archive (no code signing)
+        run: xcodebuild archive -project AngkorSkinStudio.xcodeproj -scheme AngkorSkinStudio -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/AngkorSkinStudio.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Package IPA
         run: |
-          xcodebuild archive \
-            -project AngkorSkinStudio.xcodeproj \
-            -scheme AngkorSkinStudio \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -archivePath build/AngkorSkinStudio.xcarchive \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE
+          mkdir -p Payload
+          cp -R build/AngkorSkinStudio.xcarchive/Products/Applications/AngkorSkinStudio.app Payload/
+          zip -r AngkorSkinStudio-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AngkorSkinStudio-unsigned-ipa
+          path: AngkorSkinStudio-unsigned.ipa
