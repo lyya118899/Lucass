@@ -141,7 +141,7 @@ struct ContentView: View {
         }
         .sheet(item: $shareItem) { ShareSheet(url: $0.url) }
         .fileImporter(isPresented: $showImporter,
-                      allowedContentTypes: [UTType(filenameExtension: "unity3d") ?? .data, .zip],
+                      allowedContentTypes: [.item],
                       allowsMultipleSelection: false) { result in
             if case .success(let urls) = result, let u = urls.first { pick(u) }
         }
@@ -243,6 +243,8 @@ struct ContentView: View {
 
     // MARK: Actions
     private func pick(_ url: URL) {
+        let ext = url.pathExtension.lowercased()
+        guard ext == "zip" || ext == "unity3d" else { status = "❌ ជ្រើសរើសបានតែ .zip ឬ .unity3d"; return }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         // Copy into app sandbox so the file stays readable later.
